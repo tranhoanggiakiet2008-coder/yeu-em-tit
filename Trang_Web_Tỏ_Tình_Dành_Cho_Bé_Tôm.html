@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gửi Bé Tôm Yêu Dấu ❤️</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Quicksand & Dancing Script -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                        script: ['Dancing Script', 'cursive'],
+                    },
+                    colors: {
+                        rosePastel: '#ffe4e6',
+                        pinkSoft: '#fbcfe8',
+                        loveRed: '#f43f5e',
+                        loveDeep: '#e11d48',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                        'heartbeat': 'heartbeat 1.3s ease-in-out infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        heartbeat: {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '25%': { transform: 'scale(1.12)' },
+                            '40%': { transform: 'scale(1)' },
+                            '60%': { transform: 'scale(1.12)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Tùy chỉnh thanh cuộn và nền mượt mà */
+        body {
+            background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 45%, #fbcfe8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hiệu ứng kính mờ (Glassmorphism) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 50px rgba(244, 63, 94, 0.15);
+        }
+
+        /* Hiệu ứng sóng nhạc nhảy múa */
+        .wave-bar {
+            width: 4px;
+            height: 10px;
+            background-color: #f43f5e;
+            border-radius: 9999px;
+            transition: height 0.2s ease;
+        }
+        .playing .wave-bar {
+            animation: waveAnim 0.8s ease-in-out infinite alternate;
+        }
+        .playing .wave-bar:nth-child(1) { animation-delay: 0.1s; }
+        .playing .wave-bar:nth-child(2) { animation-delay: 0.3s; }
+        .playing .wave-bar:nth-child(3) { animation-delay: 0.5s; }
+        .playing .wave-bar:nth-child(4) { animation-delay: 0.2s; }
+        .playing .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+        .playing .wave-bar:nth-child(6) { animation-delay: 0.15s; }
+        .playing .wave-bar:nth-child(7) { animation-delay: 0.35s; }
+
+        @keyframes waveAnim {
+            0% { height: 8px; background-color: #fb7185; }
+            100% { height: 28px; background-color: #e11d48; }
+        }
+
+        /* Trạng thái đĩa than dừng xoay khi tạm dừng */
+        .paused-spin {
+            animation-play-state: paused !important;
+        }
+
+        /* Trái tim bay lên khi chạm màn hình */
+        .tap-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: flyUpFade 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes flyUpFade {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+            }
+            50% {
+                opacity: 0.9;
+                transform: translate(-50%, -90px) scale(1.2) rotate(15deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -160px) scale(0.9) rotate(-15deg);
+            }
+        }
+
+        /* Nút chạy trốn mượt mà */
+        #noBtn {
+            transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        transform 0.2s ease;
+        }
+
+        /* Hiệu ứng chữ Karaoke */
+        .lyric-line {
+            transition: all 0.4s ease;
+            color: #9f1239;
+            opacity: 0.55;
+            transform: scale(0.97);
+        }
+        .lyric-line.active {
+            color: #e11d48;
+            opacity: 1;
+            font-weight: 700;
+            transform: scale(1.03);
+            text-shadow: 0 2px 10px rgba(244, 63, 94, 0.25);
+        }
+    </style>
+</head>
+<body class="relative flex items-center justify-center p-4 sm:p-6">
+
+    <!-- Canvas nền cho trái tim bay bổng, cánh hoa rơi và pháo hoa -->
+    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Thông báo nổi (Toast thay thế cho alert) -->
+    <div id="toastBox" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
+        <div class="bg-white/95 border border-rose-200 text-rose-600 px-5 py-2.5 rounded-full shadow-lg font-semibold text-sm flex items-center gap-2">
+            <span>💌</span>
+            <span id="toastText">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH 1: CÂU HỎI TỎ TÌNH -->
+    <main id="questionScreen" class="relative z-10 w-full max-w-lg mx-auto transition-all duration-700">
+        <div class="glass-card rounded-3xl p-6 sm:p-10 text-center relative overflow-visible">
+            
+            <!-- Hình minh họa đôi gấu/trái tim dễ thương bằng SVG -->
+            <div class="w-32 h-32 mx-auto mb-5 animate-float relative">
+                <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+                    <!-- Vòng hào quang hồng -->
+                    <circle cx="100" cy="100" r="88" fill="#ffe4e6" />
+                    <circle cx="100" cy="100" r="76" fill="#fecdd3" stroke="#fff" stroke-width="4" stroke-dasharray="8 6"/>
+                    <!-- Trái tim lớn ở giữa -->
+                    <path d="M100 152 C100 152 42 114 42 74 C42 54 58 40 76 40 C88 40 96 47 100 54 C104 47 112 40 124 40 C142 40 158 54 158 74 C158 114 100 152 100 152 Z" fill="#f43f5e" class="animate-heartbeat origin-center"/>
+                    <!-- Điểm sáng trên trái tim -->
+                    <path d="M62 62 C62 55 68 50 75 50" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8"/>
+                    <!-- Chữ Bé Tôm nhỏ xinh -->
+                    <text x="100" y="102" text-anchor="middle" fill="#ffffff" font-family="Quicksand, sans-serif" font-weight="700" font-size="18">Bé Tôm</text>
+                </svg>
+                <!-- Các trái tim nhỏ xung quanh -->
+                <span class="absolute -top-1 right-2 text-2xl animate-bounce">💖</span>
+                <span class="absolute bottom-1 left-2 text-xl animate-pulse">✨</span>
+            </div>
+
+            <!-- Lời mở đầu -->
+            <span class="inline-block px-4 py-1 rounded-full bg-rose-100 text-rose-600 text-xs sm:text-sm font-bold tracking-wide mb-3">
+                GỬI NGƯỜI ANH THƯƠNG NHẤT 🦐💕
+            </span>
+
+            <h1 class="font-script text-4xl sm:text-5xl text-rose-600 font-bold leading-tight mb-4 drop-shadow-sm">
+                Bé Tôm ơi...
+            </h1>
+
+            <p class="text-gray-700 text-lg sm:text-xl font-semibold leading-relaxed mb-8 px-2">
+                Bé Tôm có đồng ý làm người yêu của anh không? ❤️
+            </p>
+
+            <!-- Khu vực hai nút bấm -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 min-h-[90px] relative">
+                <!-- Nút Đồng Ý -->
+                <button id="yesBtn" onclick="acceptLove()" 
+                    class="z-20 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-red-500 text-white font-bold text-lg shadow-lg shadow-rose-300/60 hover:shadow-rose-400/80 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Đồng ý liền! 😍</span>
+                </button>
+
+                <!-- Nút Không Chịu Đâu (Sẽ nhảy vị trí khi di chuột / chạm) -->
+                <button id="noBtn" 
+                    class="z-30 px-6 py-3 rounded-2xl bg-white/90 border-2 border-rose-200 text-rose-500 font-semibold text-base shadow-md hover:bg-rose-50 cursor-pointer whitespace-nowrap">
+                    Không chịu đâu 😝
+                </button>
+            </div>
+
+            <!-- Dòng gợi ý nhỏ dễ thương -->
+            <p id="pleadHint" class="mt-6 text-xs sm:text-sm text-rose-400 font-medium italic min-h-[20px] transition-all">
+                (Bấm nhẹ vào trái tim anh đi mà 🥺)
+            </p>
+        </div>
+    </main>
+
+    <!-- MÀN HÌNH 2: SAU KHI ĐỒNG Ý (GHI ÂM & THƯ TÌNH) -->
+    <section id="loveScreen" class="hidden relative z-10 w-full max-w-xl mx-auto my-4 transition-all duration-700 opacity-0 transform scale-95">
+        <div class="glass-card rounded-3xl p-6 sm:p-9 text-center relative overflow-hidden">
+            
+            <!-- Dải ruy băng chúc mừng -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs sm:text-sm font-bold shadow-md mb-4 animate-bounce">
+                <span>🎉</span>
+                <span>Chính thức là người yêu của anh rồi nhá!</span>
+                <span>❤️</span>
+            </div>
+
+            <h2 class="font-script text-4xl sm:text-5xl text-rose-600 font-bold mb-2">
+                Anh Yêu Bé Tôm!
+            </h2>
+            <p class="text-rose-500 text-sm sm:text-base font-medium mb-6">
+                Bấm phát để nghe trọn vẹn tiếng lòng của anh nè 🎧💕
+            </p>
+
+            <!-- KHUNG PHÁT GHI ÂM ĐĨA THAN LÃNG MẠN -->
+            <div class="bg-white/85 border-2 border-rose-200 rounded-3xl p-5 sm:p-6 shadow-inner mb-6 relative">
+                <div class="flex flex-col sm:flex-row items-center gap-5">
+                    
+                    <!-- Đĩa than xoay tròn -->
+                    <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
+                        <div id="vinylDisc" class="w-full h-full rounded-full bg-gradient-to-tr from-gray-900 via-gray-800 to-rose-950 p-2 shadow-xl animate-spin-slow paused-spin flex items-center justify-center border-4 border-rose-200">
+                            <!-- Các rãnh đĩa than -->
+                            <div class="w-full h-full rounded-full border border-white/10 flex items-center justify-center">
+                                <div class="w-4/5 h-4/5 rounded-full border border-white/10 flex items-center justify-center">
+                                    <!-- Nhãn giữa đĩa than màu hồng -->
+                                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center shadow-inner border-2 border-white">
+                                        <span class="text-white text-lg">❤️</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Kim đọc đĩa than trang trí -->
+                        <div class="absolute -top-1 -right-1 w-8 h-8 bg-rose-100 rounded-full flex items-center justify-center shadow border border-rose-300 text-sm">
+                            🎵
+                        </div>
+                    </div>
+
+                    <!-- Điều khiển trình phát & Sóng nhạc -->
+                    <div class="flex-1 w-full text-center sm:text-left">
+                        <div class="flex items-center justify-center sm:justify-between mb-2">
+                            <div>
+                                <h3 class="font-bold text-gray-800 text-base sm:text-lg">Lời tỏ tình gửi Bé Tôm 🎙️</h3>
+                                <p id="audioStatusText" class="text-xs text-rose-500 font-medium">Sẵn sàng phát lời yêu thương...</p>
+                            </div>
+                            <!-- Sóng nhạc trái tim -->
+                            <div id="waveContainer" class="hidden sm:flex items-end gap-1 h-8 px-2">
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                                <div class="wave-bar"></div>
+                            </div>
+                        </div>
+
+                        <!-- Thanh tiến trình audio -->
+                        <div class="w-full my-3">
+                            <input type="range" id="progressBar" value="0" min="0" max="100" step="0.1"
+                                class="w-full h-2 bg-rose-200 rounded-lg appearance-none cursor-pointer accent-rose-500">
+                            <div class="flex justify-between text-[11px] font-semibold text-rose-400 mt-1">
+                                <span id="currentTime">00:00</span>
+                                <span id="totalTime">00:18</span>
+                            </div>
+                        </div>
+
+                        <!-- Các nút điều khiển -->
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                            <button id="playPauseBtn" onclick="toggleAudio()" 
+                                class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-sm shadow-md hover:shadow-lg active:scale-95 transition flex items-center gap-2 cursor-pointer">
+                                <span id="playIcon">▶️</span>
+                                <span id="playLabel">Nghe lời anh nói</span>
+                            </button>
+
+                            <!-- Nút đính kèm file ghi âm của người dùng -->
+                            <label for="audioUpload" title="Chọn file ghi âm giọng nói của bạn"
+                                class="px-3.5 py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-600 font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center gap-1.5">
+                                <span>📂</span>
+                                <span>Đính file ghi âm</span>
+                            </label>
+                            <input type="file" id="audioUpload" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ audio ẩn -->
+                <audio id="confessionAudio" preload="metadata"></audio>
+
+                <!-- KHUNG CHẠY CHỮ KARAOKE ĐỒNG BỘ -->
+                <div class="mt-5 pt-4 border-t border-rose-100 bg-rose-50/60 rounded-2xl p-3.5">
+                    <p class="text-[11px] uppercase tracking-wider text-rose-400 font-bold mb-2">✨ Lời nhắn đồng bộ ✨</p>
+                    <div id="karaokeBox" class="space-y-1.5 text-sm sm:text-base">
+                        <p class="lyric-line" data-start="0" data-end="3.8">"Anh yêu bé rất là nhiều ạ..."</p>
+                        <p class="lyric-line" data-start="3.8" data-end="8.2">"Thương bé Tôm nhiều lắm, anh muốn đồng hành cùng em."</p>
+                        <p class="lyric-line" data-start="8.2" data-end="11.5">"Anh yêu em."</p>
+                        <p class="lyric-line" data-start="11.5" data-end="18.5">"Bé Tôm là người yêu của anh nhá, nha nha nha! ❤️"</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BỨC THƯ TAY LÃNG MẠN -->
+            <div class="bg-[#fff9fa] border-2 border-dashed border-rose-300 rounded-3xl p-5 sm:p-7 text-left shadow-sm relative mb-6">
+                <div class="absolute -top-3.5 left-6 bg-rose-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+                    💌 Thư tay gửi Bé Tôm
+                </div>
+                <p class="font-script text-2xl sm:text-3xl text-rose-600 leading-relaxed mt-2">
+                    "Anh yêu bé rất là nhiều ạ. Thương bé Tôm nhiều lắm, anh muốn đồng hành cùng em. Anh yêu em. Bé Tôm là người yêu của anh nhá, nha nha nha! ❤️"
+                </p>
+                <div class="mt-4 text-right font-script text-xl text-rose-500 font-bold">
+                    — Người thương Bé Tôm nhất trên đời 🥰
+                </div>
+            </div>
+
+            <!-- Các nút tương tác thêm -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="sendLoveBurst()" 
+                    class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-rose-300/60 hover:scale-105 active:scale-95 transition flex items-center gap-2 cursor-pointer">
+                    <span>💖</span>
+                    <span>Gửi lại lời yêu</span>
+                </button>
+
+                <button onclick="copyLoveMessage()" 
+                    class="px-5 py-3 rounded-2xl bg-white border-2 border-rose-200 text-rose-600 font-bold text-sm sm:text-base hover:bg-rose-50 active:scale-95 transition flex items-center gap-2 cursor-pointer">
+                    <span>📋</span>
+                    <span>Lưu lời tỏ tình</span>
+                </button>
+            </div>
+
+            <p class="mt-4 text-xs text-rose-400">
+                Mẹo nhỏ: Chạm bất kỳ đâu trên màn hình để thả tim nhé bé ơi! ✨
+            </p>
+        </div>
+    </section>
+
+    <script>
+        /* =========================================================================
+           1. KHỞI TẠO DỮ LIỆU & CÂU NĂN NỈ SẾN SÚA CHO NÚT "KHÔNG"
+           ========================================================================= */
+        const pleadMessages = [
+            "Đừng mà bé Tôm ơi 🥺",
+            "Anh thương bé Tôm nhiều lắm luôn á!",
+            "Bấm nhầm nút rồi kìa, nút bên kia cơ! 👉",
+            "Cho anh cơ hội đồng hành cùng em nha 💕",
+            "Không thoát được đâu bé ơi 🥰",
+            "Nha nha nha bé Tôm ơi! 🦐❤️",
+            "Tim anh tan vỡ mất thôi 💔😭",
+            "Nút Đồng ý to và đẹp hơn nhiều nè 😍",
+            "Em nỡ lòng nào từ chối anh sao 🥺👉👈",
+            "Đồng ý đi mà, anh chiều bé Tôm nhất luôn! ✨"
+        ];
+
+        let noCount = 0;
+        let yesScale = 1;
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const pleadHint = document.getElementById('pleadHint');
+
+        // Hàm làm nút "Không" chạy trốn sang vị trí ngẫu nhiên an toàn trên màn hình
+        function dodgeNoButton(e) {
+            if (e) e.preventDefault();
+            
+            noCount++;
+            
+            // Đổi câu chữ trên nút Không
+            const msgIndex = (noCount - 1) % pleadMessages.length;
+            noBtn.innerText = pleadMessages[msgIndex];
+            pleadHint.innerText = `Anh năn nỉ lần thứ ${noCount} rồi đó bé Tôm ơi 🥺💕`;
+
+            // Phóng to nút "Đồng ý" dần dần
+            yesScale = Math.min(yesScale + 0.14, 2.1);
+            yesBtn.style.transform = `scale(${yesScale})`;
+
+            // Chuyển nút Không sang position fixed để bay tự do khắp màn hình
+            if (noBtn.style.position !== 'fixed') {
+                const rect = noBtn.getBoundingClientRect();
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = rect.left + 'px';
+                noBtn.style.top = rect.top + 'px';
+            }
+
+            // Tính toán giới hạn màn hình để nút không bao giờ bị tràn ra ngoài
+            const padding = 20;
+            const btnWidth = noBtn.offsetWidth || 160;
+            const btnHeight = noBtn.offsetHeight || 48;
+            const maxX = Math.max(padding, window.innerWidth - btnWidth - padding);
+            const maxY = Math.max(padding, window.innerHeight - btnHeight - padding);
+
+            // Tạo tọa độ mới cách xa vị trí hiện tại một khoảng nhất định
+            let randomX = Math.floor(Math.random() * (maxX - padding)) + padding;
+            let randomY = Math.floor(Math.random() * (maxY - padding)) + padding;
+
+            noBtn.style.left = `${randomX}px`;
+            noBtn.style.top = `${randomY}px`;
+            
+            // Thả một trái tim nhỏ tại vị trí vừa bấm
+            spawnTapHeart(randomX + btnWidth / 2, randomY);
+        }
+
+        // Gắn sự kiện cả chuột (desktop) và chạm (mobile)
+        noBtn.addEventListener('mouseover', dodgeNoButton);
+        noBtn.addEventListener('touchstart', dodgeNoButton, { passive: false });
+        noBtn.addEventListener('click', dodgeNoButton);
+
+        // Đảm bảo khi xoay màn hình điện thoại nút Không không bị kẹt ngoài khung nhìn
+        window.addEventListener('resize', () => {
+            if (noBtn.style.position === 'fixed') {
+                const padding = 20;
+                const maxX = Math.max(padding, window.innerWidth - noBtn.offsetWidth - padding);
+                const maxY = Math.max(padding, window.innerHeight - noBtn.offsetHeight - padding);
+                const currentLeft = parseFloat(noBtn.style.left) || padding;
+                const currentTop = parseFloat(noBtn.style.top) || padding;
+                noBtn.style.left = `${Math.min(Math.max(padding, currentLeft), maxX)}px`;
+                noBtn.style.top = `${Math.min(Math.max(padding, currentTop), maxY)}px`;
+            }
+        });
+
+        /* =========================================================================
+           2. XỬ LÝ CHUYỂN MÀN HÌNH KHI BẤM "ĐỒNG Ý"
+           ========================================================================= */
+        let isAccepted = false;
+
+        function acceptLove() {
+            isAccepted = true;
+            const qScreen = document.getElementById('questionScreen');
+            const lScreen = document.getElementById('loveScreen');
+
+            // Ẩn nút Không nếu đang fixed
+            noBtn.style.display = 'none';
+
+            // Hiệu ứng thu nhỏ mờ dần màn hình 1
+            qScreen.style.opacity = '0';
+            qScreen.style.transform = 'scale(0.9)';
+
+            // Kích hoạt mưa pháo hoa trái tim
+            launchHeartFireworks();
+            launchHeartFireworks();
+
+            setTimeout(() => {
+                qScreen.classList.add('hidden');
+                lScreen.classList.remove('hidden');
+                
+                // Kích hoạt animation hiện màn hình 2
+                requestAnimationFrame(() => {
+                    lScreen.style.opacity = '1';
+                    lScreen.style.transform = 'scale(1)';
+                });
+
+                // Tự động thử phát đoạn ghi âm / giai điệu tỏ tình
+                startConfessionPlayback();
+            }, 450);
+        }
+
+        /* =========================================================================
+           3. TRÌNH PHÁT GHI ÂM + ĐĨA THAN + KARAOKE ĐỒNG BỘ + NHẠC NỀN DỰ PHÒNG
+           ========================================================================= */
+        const audioEl = document.getElementById('confessionAudio');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const playLabel = document.getElementById('playLabel');
+        const vinylDisc = document.getElementById('vinylDisc');
+        const waveContainer = document.getElementById('waveContainer');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const totalTimeEl = document.getElementById('totalTime');
+        const audioStatusText = document.getElementById('audioStatusText');
+        const lyricLines = document.querySelectorAll('.lyric-line');
+
+        let hasUploadedFile = false;
+        let isSimulatingVoice = false;
+        let simTimer = null;
+        let simCurrentTime = 0;
+        const simTotalDuration = 18.0; // 18 giây khớp với nhịp đọc câu tỏ tình
+        let audioCtx = null;
+        let melodyInterval = null;
+
+        // Hàm tạo giai điệu hộp nhạc lãng mạn bằng Web Audio API (khi chưa gắn file ghi âm ngoài)
+        function playRomanticMusicBox() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // Hợp âm tình yêu nhẹ nhàng (C - G - Am - F)
+                const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.00, 783.99, 659.25, 523.25, 587.33, 659.25];
+                let step = 0;
+
+                const playNote = () => {
+                    if (!isSimulatingVoice) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+                    
+                    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.1);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 1.15);
+                    step++;
+                };
+
+                playNote();
+                melodyInterval = setInterval(playNote, 750);
+            } catch (err) {
+                console.warn("Web Audio không khả dụng:", err);
+            }
+        }
+
+        function stopRomanticMusicBox() {
+            if (melodyInterval) {
+                clearInterval(melodyInterval);
+                melodyInterval = null;
+            }
+        }
+
+        // Xử lý khi người dùng chọn file ghi âm của họ từ thiết bị
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Dừng chế độ mô phỏng nếu đang chạy
+            stopSimulatedPlayback();
+
+            const fileURL = URL.createObjectURL(file);
+            audioEl.src = fileURL;
+            hasUploadedFile = true;
+            audioStatusText.innerText = `Đã đính kèm: ${file.name} 🎙️`;
+            showToast("Đã tải đoạn ghi âm của anh lên thành công! ❤️");
+
+            audioEl.onloadedmetadata = () => {
+                totalTimeEl.innerText = formatTime(audioEl.duration);
+                startConfessionPlayback();
+            };
+        }
+
+        // Bắt đầu phát (ưu tiên file audio đính kèm, nếu chưa có thì chạy trình đọc Karaoke + nhạc hộp nhạc)
+        function startConfessionPlayback() {
+            if (hasUploadedFile && audioEl.src) {
+                audioEl.play().then(() => {
+                    setPlayingUI(true, "Đang phát giọng nói của anh... 💕");
+                }).catch(() => {
+                    setPlayingUI(false, "Bấm nút Play để nghe nhé bé Tôm 🥰");
+                });
+            } else {
+                // Chạy chế độ phát lời tỏ tình kèm giai điệu hộp nhạc lãng mạn
+                if (simCurrentTime >= simTotalDuration) simCurrentTime = 0;
+                isSimulatingVoice = true;
+                setPlayingUI(true, "Đang phát lời tỏ tình gửi Bé Tôm... 🎶");
+                playRomanticMusicBox();
+
+                clearInterval(simTimer);
+                simTimer = setInterval(() => {
+                    if (!isSimulatingVoice) return;
+                    simCurrentTime += 0.1;
+                    if (simCurrentTime >= simTotalDuration) {
+                        simCurrentTime = simTotalDuration;
+                        updatePlaybackProgress(simCurrentTime, simTotalDuration);
+                        stopSimulatedPlayback();
+                        audioStatusText.innerText = "Đã phát xong! Bấm để nghe lại nha ❤️";
+                        return;
+                    }
+                    updatePlaybackProgress(simCurrentTime, simTotalDuration);
+                }, 100);
+            }
+        }
+
+        function stopSimulatedPlayback() {
+            isSimulatingVoice = false;
+            clearInterval(simTimer);
+            stopRomanticMusicBox();
+            setPlayingUI(false);
+        }
+
+        // Nút Play / Pause
+        function toggleAudio() {
+            if (hasUploadedFile && audioEl.src) {
+                if (audioEl.paused) {
+                    audioEl.play();
+                    setPlayingUI(true, "Đang phát giọng nói của anh... 💕");
+                } else {
+                    audioEl.pause();
+                    setPlayingUI(false, "Đang tạm dừng...");
+                }
+            } else {
+                if (isSimulatingVoice) {
+                    stopSimulatedPlayback();
+                    audioStatusText.innerText = "Đang tạm dừng...";
+                } else {
+                    startConfessionPlayback();
+                }
+            }
+        }
+
+        // Cập nhật giao diện đĩa than, sóng nhạc và nút bấm
+        function setPlayingUI(playing, statusMsg) {
+            if (statusMsg) audioStatusText.innerText = statusMsg;
+            if (playing) {
+                playIcon.innerText = "⏸️";
+                playLabel.innerText = "Tạm dừng";
+                vinylDisc.classList.remove('paused-spin');
+                waveContainer.classList.add('playing');
+            } else {
+                playIcon.innerText = "▶️";
+                playLabel.innerText = "Nghe lời anh nói";
+                vinylDisc.classList.add('paused-spin');
+                waveContainer.classList.remove('playing');
+            }
+        }
+
+        // Sự kiện cập nhật thời gian của thẻ <audio> thật
+        audioEl.addEventListener('timeupdate', () => {
+            if (!hasUploadedFile) return;
+            const dur = audioEl.duration || simTotalDuration;
+            updatePlaybackProgress(audioEl.currentTime, dur);
+        });
+
+        audioEl.addEventListener('ended', () => {
+            setPlayingUI(false, "Đã phát xong! Bấm nghe lại nhé bé ơi ❤️");
+            updateKaraokeHighlight(999);
+        });
+
+        // Kéo thanh tua thời gian
+        progressBar.addEventListener('input', (e) => {
+            const pct = parseFloat(e.target.value) / 100;
+            if (hasUploadedFile && audioEl.duration) {
+                audioEl.currentTime = pct * audioEl.duration;
+                updatePlaybackProgress(audioEl.currentTime, audioEl.duration);
+            } else {
+                simCurrentTime = pct * simTotalDuration;
+                updatePlaybackProgress(simCurrentTime, simTotalDuration);
+            }
+        });
+
+        // Cập nhật thanh tiến trình & chữ Karaoke
+        function updatePlaybackProgress(current, duration) {
+            const safeDur = duration > 0 ? duration : simTotalDuration;
+            const percent = Math.min(100, (current / safeDur) * 100);
+            progressBar.value = percent;
+            currentTimeEl.innerText = formatTime(current);
+            totalTimeEl.innerText = formatTime(safeDur);
+
+            // Tính thời gian chuẩn hóa về khung 18s cho lời karaoke
+            const normalizedTime = (current / safeDur) * simTotalDuration;
+            updateKaraokeHighlight(normalizedTime);
+        }
+
+        function updateKaraokeHighlight(timeSec) {
+            lyricLines.forEach(line => {
+                const start = parseFloat(line.getAttribute('data-start'));
+                const end = parseFloat(line.getAttribute('data-end'));
+                if (timeSec >= start && timeSec < end) {
+                    line.classList.add('active');
+                } else {
+                    line.classList.remove('active');
+                }
+            });
+        }
+
+        function formatTime(sec) {
+            if (isNaN(sec) || sec < 0) return "00:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        /* =========================================================================
+           4. CÁC HÀNH ĐỘNG TƯƠNG TÁC THÊM (GỬI LẠI LỜI YÊU, SAO CHÉP, THÔNG BÁO)
+           ========================================================================= */
+        function sendLoveBurst() {
+            launchHeartFireworks();
+            showToast("Anh yêu Bé Tôm nhiều lắm luôn á! 💖🦐");
+            // Phát lại đoạn ghi âm từ đầu nếu đang dừng
+            if (hasUploadedFile && audioEl.src) {
+                audioEl.currentTime = 0;
+                audioEl.play();
+                setPlayingUI(true, "Đang phát lại lời yêu thương... 💕");
+            } else if (!isSimulatingVoice) {
+                simCurrentTime = 0;
+                startConfessionPlayback();
+            }
+        }
+
+        function copyLoveMessage() {
+            const message = "Anh yêu bé rất là nhiều ạ. Thương bé Tôm nhiều lắm, anh muốn đồng hành cùng em. Anh yêu em. Bé Tôm là người yêu của anh nhá, nha nha nha! ❤️";
+            const tempInput = document.createElement("textarea");
+            tempInput.value = message;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+                showToast("Đã lưu lời tỏ tình vào bộ nhớ tạm! 💌");
+            } catch (err) {
+                showToast("Lời yêu đã khắc sâu trong tim rồi nè! ❤️");
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toastBox = document.getElementById('toastBox');
+            const toastText = document.getElementById('toastText');
+            toastText.innerText = msg;
+            toastBox.classList.remove('opacity-0', '-translate-y-4');
+            toastBox.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastBox.classList.remove('opacity-100', 'translate-y-0');
+                toastBox.classList.add('opacity-0', '-translate-y-4');
+            }, 3000);
+        }
+
+        // Hiệu ứng thả tim bay lên mỗi khi người dùng chạm/click bất kỳ đâu
+        const heartEmojis = ['❤️', '💖', '💕', '💗', '💓', '🥰', '🦐', '🌸'];
+        function spawnTapHeart(x, y) {
+            const el = document.createElement('div');
+            el.className = 'tap-heart text-2xl sm:text-3xl';
+            el.innerText = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1200);
+        }
+
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'noBtn') return;
+            spawnTapHeart(e.clientX, e.clientY);
+        });
+
+        /* =========================================================================
+           5. HIỆU ỨNG CANVAS NỀN: TRÁI TIM BAY BỔNG, CÁNH HOA RƠI & PHÁO HOA TRÁI TIM
+           ========================================================================= */
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let floatingHearts = [];
+        let petals = [];
+        let fireworkParticles = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Lớp Trái Tim Bay Bổng
+        class FloatingHeart {
+            constructor() {
+                this.reset(true);
+            }
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : height + 30;
+                this.size = Math.random() * 14 + 8;
+                this.speedY = Math.random() * 1.1 + 0.4;
+                this.speedX = (Math.random() - 0.5) * 0.6;
+                this.opacity = Math.random() * 0.45 + 0.2;
+                const colors = ['#fb7185', '#f43f5e', '#f472b6', '#fda4af', '#e11d48'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += Math.sin(this.y * 0.02) * 0.5 + this.speedX;
+                if (this.y < -30) this.reset(false);
+            }
+            draw() {
+                drawHeartShape(ctx, this.x, this.y, this.size, this.color, this.opacity);
+            }
+        }
+
+        // Lớp Cánh Hoa Anh Đào Rơi (Sau khi đồng ý)
+        class Petal {
+            constructor() {
+                this.reset(true);
+            }
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : -20;
+                this.size = Math.random() * 8 + 5;
+                this.speedY = Math.random() * 1.5 + 0.8;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.05;
+                this.color = Math.random() > 0.5 ? '#fecdd3' : '#fbcfe8';
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += Math.sin(this.angle) * 0.8 + this.speedX;
+                this.angle += this.spin;
+                if (this.y > height + 20) this.reset(false);
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.size, this.size * 0.55, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Lớp Hạt Pháo Hoa Trái Tim
+        class FireworkHeart {
+            constructor(x, y, vx, vy, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.alpha = 1;
+                this.size = Math.random() * 10 + 7;
+                this.color = color;
+                this.gravity = 0.06;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.vx *= 0.98;
+                this.alpha -= 0.014;
+            }
+            draw() {
+                if (this.alpha <= 0) return;
+                drawHeartShape(ctx, this.x, this.y, this.size, this.color, this.alpha);
+            }
+        }
+
+        // Hàm vẽ hình trái tim chuẩn trên Canvas
+        function drawHeartShape(context, x, y, size, color, alpha) {
+            context.save();
+            context.globalAlpha = alpha;
+            context.fillStyle = color;
+            context.translate(x, y);
+            context.beginPath();
+            const topCurveHeight = size * 0.3;
+            context.moveTo(0, topCurveHeight);
+            context.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+            context.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+            context.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+            context.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+            context.closePath();
+            context.fill();
+            context.restore();
+        }
+
+        // Bắn chùm pháo hoa hình trái tim
+        function launchHeartFireworks() {
+            const colors = ['#f43f5e', '#ec4899', '#fb7185', '#e11d48', '#f59e0b', '#f472b6'];
+            for (let b = 0; b < 3; b++) {
+                setTimeout(() => {
+                    const cx = width * (0.25 + Math.random() * 0.5);
+                    const cy = height * (0.2 + Math.random() * 0.35);
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    const count = 28;
+                    for (let i = 0; i < count; i++) {
+                        const t = (Math.PI * 2 * i) / count;
+                        // Phương trình tham số hình trái tim
+                        const hx = 16 * Math.pow(Math.sin(t), 3);
+                        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                        const speed = 0.22 + Math.random() * 0.08;
+                        fireworkParticles.push(new FireworkHeart(cx, cy, hx * speed, hy * speed, color));
+                    }
+                }, b * 350);
+            }
+        }
+
+        // Khởi tạo hạt nền
+        function initParticles() {
+            floatingHearts = [];
+            petals = [];
+            const heartCount = Math.min(35, Math.floor(width / 25));
+            for (let i = 0; i < heartCount; i++) {
+                floatingHearts.push(new FloatingHeart());
+            }
+            for (let i = 0; i < 25; i++) {
+                petals.push(new Petal());
+            }
+        }
+
+        // Vòng lặp hoạt ảnh chính
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+
+            floatingHearts.forEach(h => {
+                h.update();
+                h.draw();
+            });
+
+            if (isAccepted) {
+                petals.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+            }
+
+            for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+                const fp = fireworkParticles[i];
+                fp.update();
+                fp.draw();
+                if (fp.alpha <= 0) {
+                    fireworkParticles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.onload = function () {
+            initParticles();
+            animateCanvas();
+        };
+    </script>
+</body>
+</html>
